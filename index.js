@@ -7,9 +7,9 @@ app.use(express.json());
 // Initialize secure cross-cloud authorization tokens using environment variables
 const base = new Airtable({ apiKey: process.env.AIRTABLE_TOKEN }).base(process.env.AIRTABLE_BASE_ID);
 
-// 🔗 PRODUCTION ENDPOINT ROUTE
+// PRODUCTION ENDPOINT ROUTE
 app.post('/api/webhook/inventory-sync', async (req, res) => {
-    console.log('📥 Inbound webhook event captured. Running enterprise multi-status ledger computation...');
+    console.log('Inbound webhook event captured. Running enterprise multi-status ledger computation...');
     
     try {
         // 1. Fetch data across related entities to construct the cross-table link matrix
@@ -52,7 +52,7 @@ app.post('/api/webhook/inventory-sync', async (req, res) => {
             const orderLinks = item.get('Order ID Linked') || item.get('Orders') || item.get('Order') || [];
             if (!orderLinks || (Array.isArray(orderLinks) && orderLinks.length === 0)) return;
 
-            // 🚀 FIXED STRING EXTRACTOR: Convert the array target element cleanly into a text string lookup key
+            // FIXED STRING EXTRACTOR: Convert the array target element cleanly into a text string lookup key
             const rawOrderRef = Array.isArray(orderLinks) ? orderLinks[0] : orderLinks;
             const parentOrderId = rawOrderRef ? String(rawOrderRef).trim() : null;
             
@@ -77,7 +77,7 @@ app.post('/api/webhook/inventory-sync', async (req, res) => {
             }
         });
 
-        console.log('📊 Calculated Ledger Deductions Matrix:', JSON.stringify(calculatedDeductions));
+        console.log('Calculated Ledger Deductions Matrix:', JSON.stringify(calculatedDeductions));
 
         // 4. Compute the true dynamic final balance and write it safely to Committed Stock
         const updatePayload = productRecords.map(record => {
@@ -87,7 +87,7 @@ app.post('/api/webhook/inventory-sync', async (req, res) => {
             return {
                 id: record.id,
                 fields: {
-                    // 🚀 SENIOR SHIFT CONSTRAINTS: Updates your deductions cell, leaving Starting Stock locked!
+                    // SENIOR SHIFT CONSTRAINTS: Updates your deductions cell, leaving Starting Stock locked!
                     'Committed Stock': totalDeduction
                 }
             };
@@ -98,16 +98,16 @@ app.post('/api/webhook/inventory-sync', async (req, res) => {
             for (let i = 0; i < updatePayload.length; i += 10) {
                 const chunk = updatePayload.slice(i, i + 10);
                 await base('Products').update(chunk);
-                console.log(`📦 Pushed chunk matrix: Processed items ${i + 1} to ${Math.min(i + 10, updatePayload.length)} successfully.`);
+                console.log(`Pushed chunk matrix: Processed items ${i + 1} to ${Math.min(i + 10, updatePayload.length)} successfully.`);
             }
-            console.log('✅ Success! Two-way multi-status inventory stock sync completed.');
+            console.log('Success! Two-way multi-status inventory stock sync completed.');
             return res.status(200).json({ success: true, message: 'Stock levels synced successfully across all operational states.' });
         } else {
             return res.status(200).json({ success: true, message: 'Calculated ledger properties require zero variation.' });
         }
 
     } catch (error) {
-        console.error('❌ Error executing multi-status ledger pipeline:', error.message);
+        console.error('Error executing multi-status ledger pipeline:', error.message);
         return res.status(500).json({ success: false, error: error.message });
     }
 });
